@@ -233,8 +233,8 @@ select:focus{outline:none;border-color:var(--accent)}
 
 <script src="common.js"></script>
 <script>
-// 주소: quiz.html?s=seocho1 (일반 시험) 또는 quiz.html?hw=숙제코드 (숙제 시험)
-var KEY = PIF.param('s'), HW = PIF.param('hw');
+// 주소: quiz.html?s=seocho1 — 연습 시험 (10-26 원장: 숙제 코드·결과 저장 안 씀, 단어시험은 종이로)
+var KEY = PIF.param('s'), HW = '';
 var TAB = '';
 // 숙제 링크(?hw=코드)로 열면 선생님이 정한 조건, 아니면 null
 var PRESET = null;   // 서버에서 받아 온 뒤 채워짐
@@ -379,7 +379,8 @@ function setHead(school, title){
   if(title){ $('qTitle').textContent=title; document.title=title+' · PIF'; }
 }
 function loadWords(){
-  if(!KEY && !HW){ $('loading').textContent='QR 주소가 올바르지 않아요. 선생님께 다시 받아 주세요.'; return; }
+  if(!KEY && PIF.param('hw')){ $('loading').textContent='숙제 링크는 더 이상 쓰지 않아요. 단어장 첫 화면의 QR로 들어와 연습해 주세요.'; return; }
+  if(!KEY){ $('loading').textContent='QR 주소가 올바르지 않아요. 선생님께 다시 받아 주세요.'; return; }
   var B=PIF.BOOKS[KEY]; if(B) setHead(B.school, '');
   PIF.get(HW ? {api:'quiz', hw:HW} : {api:'quiz', key:KEY}).then(function(d){
     var rows=d && d.rows;
@@ -643,6 +644,8 @@ function finish(){
       '<div class="ex">'+esc(o.pre)+'<b>'+esc(o.hit)+'</b>'+esc(o.post)+'</div></div>';
   }).join('');
   var sv=$('rSave');
+  // 연습 시험: 결과는 이 화면에만 (선생님께 보내지 않음, 10-26)
+  sv.className='save ok'; sv.textContent='연습 시험이에요. 결과는 저장되지 않아요.'; return;
   if(!quiz.record){ sv.className='save wait'; sv.textContent='다시 풀기는 기록되지 않습니다.'; return; }
   try{ localStorage.setItem('vmname',name); }catch(e){}
   var now=new Date();
