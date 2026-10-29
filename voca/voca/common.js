@@ -14,7 +14,8 @@ var PIF = {
     sangmun1:     { school: '상문고', label: '상문고1 · 2학기 기말고사 대비', group: 'sangmun1', tab: '기말고사 범위' },
     sangmun1voca: { school: '상문고', label: '상문고1 · 어휘끝', group: 'sangmun1', tab: '어휘끝' },
     seoullight:   { school: '서울고', label: '서울고1 · 2학기 기말고사 대비' },
-    seoul2:       { school: '서울고', label: '서울고2 · 2학기 기말고사 대비' }
+    seoul2:       { school: '서울고', label: '서울고2 · 2학기 기말고사 대비' },
+    jungsi2:      { school: 'PIF', label: '고2 정시반 · DECODE 어휘 100' }
   },
   param: function (n) {
     var m = new RegExp('[?&]' + n + '=([^&#]*)').exec(location.search);
