@@ -330,17 +330,23 @@ function init(rows){
   $('quick').innerHTML='';
   quickChip('전체', RANGES);
   // "3과-01"처럼 앞부분이 같은 범위는 그 앞부분(3과, 4과 …)으로 묶음 버튼을 만든다
-  var groups={}, order=[];
-  RANGES.forEach(function(p){ var i=p.indexOf('-'); if(i>0){ var g=p.slice(0,i); if(!groups[g]){groups[g]=[];order.push(g);} groups[g].push(p); } });
-  if(order.length>1 && order.reduce(function(n,g){return n+groups[g].length;},0)===RANGES.length){
-    order.forEach(function(g){ quickChip(g, groups[g]); });
-  } else if(RANGES.length>10){
+  // 앞부분 없는 범위(P01 …)는 따로 모아 10개 안팎으로 나눔 (서울2처럼 P01~P18과 4과-01~08이 섞여도)
+  var groups={}, order=[], loose=[], looseAt=-1;
+  RANGES.forEach(function(p){ var i=p.indexOf('-'); if(i>0){ var g=p.slice(0,i); if(!groups[g]){groups[g]=[];order.push(g);} groups[g].push(p); } else { if(looseAt<0) looseAt=order.length; loose.push(p); } });
+  var chunks=[];
+  if(loose.length>10 || (loose.length>1 && order.length)){
     // 10개 안팎으로 고르게 나눔 (11개 → 6·5, 14개 → 7·7)
-    var size=Math.ceil(RANGES.length/Math.ceil(RANGES.length/10));
-    for(var s=0;s<RANGES.length;s+=size){
-      var part=RANGES.slice(s,s+size);
-      quickChip(part.length>1 ? part[0]+'–'+part[part.length-1] : part[0], part);
+    var size=Math.ceil(loose.length/Math.ceil(loose.length/10));
+    for(var s=0;s<loose.length;s+=size){
+      var part=loose.slice(s,s+size);
+      chunks.push([part.length>1 ? part[0]+'–'+part[part.length-1] : part[0], part]);
     }
+  }
+  if(order.length>1 || chunks.length){
+    if(looseAt<0) looseAt=order.length;
+    order.slice(0,looseAt).forEach(function(g){ quickChip(g, groups[g]); });
+    chunks.forEach(function(c){ quickChip(c[0], c[1]); });
+    order.slice(looseAt).forEach(function(g){ quickChip(g, groups[g]); });
   }
   quickChip('선택 해제', []);
   pg.innerHTML='';

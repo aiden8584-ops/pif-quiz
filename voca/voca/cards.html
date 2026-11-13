@@ -227,22 +227,27 @@
   function rangeLong(r) { var i = r.indexOf('-'); return i > 0 ? r.slice(0, i) + ' · ' + rangeLabel(r) : rangeLabel(r); }
   // 범위 묶음: '3과-01'처럼 앞부분이 있으면 그것으로 묶고, 'P01'·'Unit 18'처럼 없으면 10개씩 묶음
   function makeGroups() {
-    if (RANGES.every(function (r) { return r.indexOf('-') > 0; })) {
-      var gs = [];
-      RANGES.forEach(function (r) {
+    // 둘이 섞여 있어도 (서울2: P01~P18 + 4과-01~08) 4과는 4과대로, 지문은 지문끼리 모아 묶음
+    var gs = [], loose = [], looseAt = -1;
+    RANGES.forEach(function (r) {
+      if (r.indexOf('-') > 0) {
         var l = lessonOf(r), g = gs.filter(function (x) { return x.name === l; })[0];
         if (!g) { g = { name: l, items: [] }; gs.push(g); }
         g.items.push(r);
-      });
-      return gs;
+      } else {
+        if (looseAt < 0) looseAt = gs.length;
+        loose.push(r);
+      }
+    });
+    if (!loose.length) return gs;
+    var span = function (part) { return rangeLabel(part[0]) + (part.length > 1 ? ' – ' + rangeLabel(part[part.length - 1]).replace('지문 ', '') : ''); };
+    var out = [];
+    if (loose.length <= 16) out.push({ name: gs.length ? span(loose) : '', items: loose });
+    else {
+      var n = Math.ceil(loose.length / Math.ceil(loose.length / 10));
+      for (var k = 0; k < loose.length; k += n) { var part = loose.slice(k, k + n); out.push({ name: span(part), items: part }); }
     }
-    if (RANGES.length <= 16) return [{ name: '', items: RANGES.slice() }];
-    var n = Math.ceil(RANGES.length / Math.ceil(RANGES.length / 10)), out = [];
-    for (var k = 0; k < RANGES.length; k += n) {
-      var part = RANGES.slice(k, k + n);
-      out.push({ name: rangeLabel(part[0]) + ' – ' + rangeLabel(part[part.length - 1]).replace('지문 ', ''), items: part });
-    }
-    return out;
+    return gs.slice(0, looseAt).concat(out, gs.slice(looseAt));
   }
 
   function refreshData(rows) {
