@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>단어 듣기 · PIF</title>
+<meta name="theme-color" content="#DCD3F5">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0 }
+  body { font-family: -apple-system, 'Noto Sans KR', 'Malgun Gothic', sans-serif; color: #24225A; background: #fff; word-break: keep-all }
+  .wrap { max-width: 480px; margin: 0 auto; padding-bottom: 30px }
+  .top { position: sticky; top: 0; background: #DCD3F5; padding: 14px 18px 12px; z-index: 2 }
+  h1 { font-size: 20px } h1 b { color: #5848B5; margin-right: 6px }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer }
+  .ctl { display: flex; gap: 8px; margin-top: 10px }
+  .ctl button { min-height: 46px; border-radius: 12px; font-weight: 700; background: #fff; padding: 0 14px; font-size: 14px }
+  .ctl #play { flex: 1; background: #5848B5; color: #fff; font-size: 16px }
+  .ctl button[aria-pressed="true"] { background: #24225A; color: #fff }
+  .hint { font-size: 13px; color: #6b659c; padding: 10px 18px 4px }
+  .err { margin: 14px 18px; padding: 14px; border-radius: 12px; background: #fff3e8; font-size: 14px; line-height: 1.6 }
+  .row { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 6px 18px; background: #fff; border-bottom: 1px solid #ebe7f6; text-align: left }
+  .row i { font-style: normal; width: 32px; font-size: 12px; color: #8a84b5; flex: none }
+  .row strong { font-size: 19px; width: 46%; flex: none; overflow-wrap: anywhere; padding-right: 8px }
+  .row span { font-size: 14px; color: #444 }
+  .row.on { background: #F3EFFC } .row.on strong { color: #5848B5 }
+  .hide .row span { visibility: hidden } .hide .row.on span { visibility: hidden }
+  .nav { display: flex; justify-content: space-between; padding: 18px }
+  .nav a { color: #5848B5; font-weight: 700; text-decoration: none; padding: 10px 0 }
+  [hidden] { display: none !important }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <h1><b id="wk"></b><span id="dy"></span></h1>
+    <div class="ctl">
+      <button id="play" type="button">▶ 전체 듣기</button>
+      <button id="slow" type="button" aria-pressed="false">천천히</button>
+      <button id="mean" type="button" aria-pressed="false">뜻 가리기</button>
+    </div>
+  </div>
+  <p class="hint">단어마다 두 번씩 나옵니다. 듣고 따라 읽으세요. 단어를 누르면 그 단어만 들립니다.</p>
+  <div class="err" id="err" hidden></div>
+  <div id="list"></div>
+  <nav class="nav"><a id="prev" href="#">‹ 앞 날</a><a id="next" href="#">다음 날 ›</a></nav>
+</main>
+<script src="listen_base1200.js"></script>
+<script>
+(function () {
+  // 주소: listen.html?d=주-일 (예: 1-1). 단어는 listen_base1200.js (예비고2 겨울방학 단어 1200)
+  var $ = function (id) { return document.getElementById(id); };
+  var m = /[?&]d=([1-8])-([1-5])(?:&|$)/.exec(location.search);
+  var w = m ? +m[1] : 1, d = m ? +m[2] : 1, n = (w - 1) * 5 + d - 1;
+  var W = LISTEN.slice(n * 30, n * 30 + 30), base = (d - 1) * 30;
+  $('wk').textContent = 'WEEK ' + w; $('dy').textContent = 'DAY ' + d;
+  document.title = w + '주 DAY ' + d + ' 단어 듣기 · PIF';
+  function link(a, k) { if (k < 0 || k > 39) { a.style.visibility = 'hidden'; return; } a.href = '?d=' + (Math.floor(k / 5) + 1) + '-' + (k % 5 + 1); }
+  link($('prev'), n - 1); link($('next'), n + 1);
+  // 소리: listen/주-일.mp3 (단어마다 두 번, r[2]~r[3] = 첫 번째 소리 위치)
+  var au = new Audio('listen/' + w + '-' + d + '.mp3'), slow = false, stopAt = 0, all = false;
+  au.preload = 'auto';
+  function fail() { $('err').textContent = '소리를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; $('err').hidden = false; }
+  au.onerror = fail;
+  // 파일을 통째로 받아 두면 단어를 눌렀을 때 바로 그 자리로 감 (재생 중이면 바꾸지 않음)
+  fetch(au.src).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+    var set = function () { if (!au.paused) { au.addEventListener('pause', set, { once: true }); return; } var t = au.currentTime; au.src = URL.createObjectURL(b); if (t) au.currentTime = t; };
+    set();
+  }).catch(function () {});
+  var rows = W.map(function (r, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'row';
+    [['i', base + i + 1], ['strong', r[0]], ['span', r[1]]].forEach(function (x) { var e = document.createElement(x[0]); e.textContent = x[1]; b.appendChild(e); });
+    b.onclick = function () { all = false; go(r[2] - 0.05, r[3] + 0.15); };
+    $('list').appendChild(b); return b;
+  });
+  var cur = -1;
+  function mark(i, scroll) {
+    if (i === cur) return; cur = i;
+    rows.forEach(function (x, k) { x.classList.toggle('on', k === i); });
+    if (scroll && i >= 0) rows[i].scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function go(t, end) {
+    stopAt = end; au.currentTime = t; au.playbackRate = slow ? 0.7 : 1;
+    var p = au.play(); if (p) p.catch(function (e) { if (e.name !== 'AbortError') fail(); });
+    label(); tick();
+  }
+  function label() { $('play').textContent = all && !au.paused ? '■ 멈추기' : '▶ 전체 듣기'; }
+  var tm = 0;
+  function tick() {
+    clearTimeout(tm);
+    if (stopAt && au.currentTime >= stopAt && !au.seeking) { au.pause(); return; }
+    var i = -1; W.forEach(function (r, k) { if (au.currentTime >= r[2] - 0.1) i = k; });
+    if (!au.seeking) mark(i, all);
+    if (!au.paused) tm = setTimeout(tick, 40);
+  }
+  au.onplay = function () { $('err').hidden = true; label(); };
+  au.onpause = function () { label(); if (!all) mark(-1); };
+  au.onended = function () { all = false; label(); mark(-1); };
+  // 전체 듣기: 멈췄다 다시 누르면 멈춘 단어부터
+  $('play').onclick = function () {
+    if (all && !au.paused) { au.pause(); return; }
+    var from = all && cur >= 0 && !au.ended ? W[cur][2] - 0.05 : 0;
+    all = true; go(from, 0);
+  };
+  $('slow').onclick = function () { slow = !slow; au.playbackRate = slow ? 0.7 : 1; this.setAttribute('aria-pressed', slow); };
+  $('mean').onclick = function () { this.setAttribute('aria-pressed', $('list').classList.toggle('hide')); };
+})();
+</script>
+</body>
+</html>
